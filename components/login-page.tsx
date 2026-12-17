@@ -74,7 +74,11 @@ export default function LoginPage() {
             ? "/guru"
             : role === "Kurikulum"
               ? "/kurikulum"
-              : "/portal",
+              : role === "Siswa"
+                ? "/siswa"
+                : role === "Kepsek"
+                  ? "/kepsek"
+                : "/portal",
       );
       router.refresh();
     } catch (error) {

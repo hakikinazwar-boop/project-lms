@@ -25,7 +25,7 @@ export default async function KurikulumLayout({ children }: { children: ReactNod
       <div className="flex min-h-screen min-w-0">
         <KurikulumSidebar />
         <div className="min-w-0 flex-1">
-          <header className="flex items-center justify-between gap-4 border-b border-[#e9e5f7] bg-white px-5 py-3">
+          <header className="flex items-center justify-between gap-4 border-b border-[#e9e5f7] bg-white px-5 py-3 print:hidden">
             <div className="relative w-[min(320px,40vw)]">
               <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-[#79748d]" size={17} />
               <input

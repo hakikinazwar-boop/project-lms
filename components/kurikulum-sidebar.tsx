@@ -2,12 +2,13 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { BookOpenCheck, CalendarDays, GraduationCap, LayoutDashboard, Users } from "lucide-react";
+import { BookOpenCheck, CalendarDays, FileSpreadsheet, GraduationCap, LayoutDashboard, Users } from "lucide-react";
 import { SignOutButton } from "@/components/sign-out-button";
 
 const navItems = [
   { href: "/kurikulum", label: "Dashboard", icon: LayoutDashboard },
   { href: "/kurikulum/guru", label: "Daftar Guru", icon: Users },
+  { href: "/kurikulum/generate-nilai", label: "Generate Nilai", icon: FileSpreadsheet },
   { href: "/kurikulum#grades", label: "Rekap Nilai", icon: GraduationCap },
   { href: "/kurikulum#schedule", label: "Jadwal Akademik", icon: CalendarDays },
 ];
@@ -16,7 +17,7 @@ export function KurikulumSidebar() {
   const pathname = usePathname();
 
   return (
-    <aside className="sticky top-0 flex h-screen w-[220px] shrink-0 flex-col border-r border-[#e9e5f7] bg-white">
+    <aside className="sticky top-0 flex h-screen w-[220px] shrink-0 flex-col border-r border-[#e9e5f7] bg-white print:hidden">
       <div className="flex items-center gap-3 border-b border-[#eeeaf8] px-4 py-5">
         <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#4122bd] text-white">
           <BookOpenCheck size={21} />

@@ -3,12 +3,20 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { authOptions } from "@/lib/auth";
 import { connectToDatabase } from "@/lib/mongoodb";
-import { GradeModel, TaskModel, TaskSubmissionModel, UserModel } from "@/models";
+import {
+  GradeModel,
+  TaskModel,
+  TaskSubmissionModel,
+  UserModel,
+  gradeComponents,
+} from "@/models";
 
 const gradeSchema = z.object({
   taskId: z.string().regex(/^[\da-f]{24}$/i),
   studentId: z.string().regex(/^[\da-f]{24}$/i),
   score: z.number().min(0).max(100),
+  component: z.enum(gradeComponents).default("Tugas & Jobsheet"),
+  feedback: z.string().trim().max(1000).default(""),
 });
 
 export async function POST(request: Request) {
@@ -73,7 +81,9 @@ export async function POST(request: Request) {
       {
         $set: {
           type: "Tugas",
+          component: parsed.data.component,
           score: parsed.data.score,
+          feedback: parsed.data.feedback,
           assessedAt: now,
         },
         $setOnInsert: {
@@ -88,6 +98,30 @@ export async function POST(request: Request) {
       },
       { upsert: true, runValidators: true, new: true },
     );
+
+    try {
+      await TaskSubmissionModel.findOneAndUpdate(
+        { task: task._id, student: parsed.data.studentId },
+        {
+          $push: {
+            activityLog: {
+              $each: [
+                {
+                  message: `Penilaian selesai: ${parsed.data.score}/100`,
+                  createdAt: now,
+                },
+              ],
+              $slice: -20,
+            },
+          },
+        },
+      );
+    } catch (error) {
+      console.error("Nilai tersimpan, tetapi riwayat pengumpulan gagal diperbarui:", error);
+      return NextResponse.json({
+        message: "Nilai tersimpan, tetapi riwayat aktivitas belum diperbarui.",
+      });
+    }
 
     return NextResponse.json({ message: "Nilai berhasil disimpan." });
   } catch (error) {

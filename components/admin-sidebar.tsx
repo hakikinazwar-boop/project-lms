@@ -17,6 +17,7 @@ import { SignOutButton } from "@/components/sign-out-button";
 const navItems = [
   { href: "/admin", label: "Dashboard", icon: LayoutGrid },
   { href: "/admin/materi", label: "Materi", icon: BookOpen },
+  { href: "/admin/pengguna", label: "Pengguna", icon: Users },
   { href: "/admin/kelas-siswa", label: "Kelas & Siswa", icon: Users },
   { href: "/admin/guru-mapel", label: "Guru & Mata Pelajaran", icon: BookOpenText },
   { href: "/admin/monitoring", label: "Monitoring Aktivitas", icon: Activity },

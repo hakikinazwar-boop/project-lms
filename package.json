@@ -7,8 +7,11 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
+    "migrate:assessment-attempts": "node migrate-assessment-attempts.mjs",
     "create:guru": "node create-guru.js",
-    "create:kurikulum": "node create-kurikulum.mjs"
+    "create:kepsek": "node create-kepsek.mjs",
+    "create:kurikulum": "node create-kurikulum.mjs",
+    "create:siswa": "node create-siswa.js"
   },
   "dependencies": {
     "bcrypt": "^6.0.0",

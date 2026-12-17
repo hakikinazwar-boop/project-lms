@@ -13,6 +13,7 @@ import {
   TaskSubmissionModel,
   TeachingAssignmentModel,
   UserModel,
+  type TaskSubmissionAttachment,
 } from "@/models";
 
 export default async function TeacherGradesPage() {
@@ -143,11 +144,20 @@ export default async function TeacherGradesPage() {
       pendingStudents: pending.map((submission) => ({
         id: submission.student.toString(),
         name: studentNames.get(submission.student.toString()) ?? "Siswa",
+        githubUrl: submission.githubUrl ?? "",
+        note: submission.note ?? "",
+        attachments: (submission.attachments ?? []).map(
+          (attachment: TaskSubmissionAttachment) => ({
+            fileId: attachment.fileId.toString(),
+            filename: attachment.filename,
+          }),
+        ),
       })),
       gradedStudents: taskGrades.map((grade) => ({
         id: grade.student.toString(),
         name: studentNames.get(grade.student.toString()) ?? "Siswa",
         score: grade.score,
+        feedback: grade.feedback ?? "",
       })),
     };
   });

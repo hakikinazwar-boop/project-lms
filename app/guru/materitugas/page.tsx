@@ -129,6 +129,7 @@ export default async function TeacherMaterialsTasksPage() {
         : "Semua kelas",
       subject: subjectNames.get(item.subject.toString()) ?? "Mata pelajaran tidak tersedia",
       classroomId: item.classroom?.toString() ?? "",
+      subjectId: item.subject.toString(),
       createdAt: item.createdAt.toISOString(),
     })),
     tasks: tasks.map((item) => ({
@@ -139,6 +140,7 @@ export default async function TeacherMaterialsTasksPage() {
       classroom: classroomNames.get(item.classroom.toString()) ?? "Kelas tidak tersedia",
       subject: subjectNames.get(item.subject.toString()) ?? "Mata pelajaran tidak tersedia",
       classroomId: item.classroom.toString(),
+      subjectId: item.subject.toString(),
       dueAt: item.dueAt.toISOString(),
       submissions: submissionsByTask.get(item._id.toString()) ?? { total: 0, completed: 0 },
     })),

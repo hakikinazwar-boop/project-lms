@@ -1,13 +1,16 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { CalendarDays, Clock3, Plus, Search, Trash2, X } from "lucide-react";
+import { CalendarDays, Clock3, Pencil, Plus, Search, Trash2, X } from "lucide-react";
 
 interface ScheduleItem {
   id: string;
   weekday: string;
   startTime: string;
   endTime: string;
+  classroomId: string;
+  subjectId: string;
+  teacherId: string;
   classroom: string;
   subject: string;
   teacher: string;
@@ -49,6 +52,7 @@ export function ScheduleManagement() {
   const [search, setSearch] = useState("");
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [form, setForm] = useState(emptyForm);
+  const [editingScheduleId, setEditingScheduleId] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState("");
@@ -112,17 +116,47 @@ export function ScheduleManagement() {
     );
   }, [schedules, search]);
 
-  async function createSchedule(event: React.FormEvent<HTMLFormElement>) {
+  function openCreateForm() {
+    setEditingScheduleId(null);
+    setForm({
+      ...emptyForm,
+      weekday: options.weekdays[0] ?? "",
+      classroom: options.classrooms[0]?.id ?? "",
+      subject: options.subjects[0]?.id ?? "",
+      teacher: options.teachers[0]?.id ?? "",
+    });
+    setError("");
+    setIsFormOpen(true);
+  }
+
+  function openEditForm(schedule: ScheduleItem) {
+    setEditingScheduleId(schedule.id);
+    setForm({
+      weekday: schedule.weekday,
+      startTime: schedule.startTime,
+      endTime: schedule.endTime,
+      classroom: schedule.classroomId,
+      subject: schedule.subjectId,
+      teacher: schedule.teacherId,
+    });
+    setError("");
+    setIsFormOpen(true);
+  }
+
+  async function saveSchedule(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setIsSaving(true);
     setError("");
 
     try {
-      const response = await fetch("/api/Admin/jadwal", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(form),
-      });
+      const response = await fetch(
+        editingScheduleId ? `/api/Admin/jadwal/${editingScheduleId}` : "/api/Admin/jadwal",
+        {
+          method: editingScheduleId ? "PATCH" : "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(form),
+        },
+      );
       const data = (await response.json()) as { message?: string };
       if (!response.ok) {
         throw new Error(data.message ?? "Jadwal gagal disimpan.");
@@ -130,6 +164,7 @@ export function ScheduleManagement() {
 
       await loadSchedules();
       setForm(emptyForm);
+      setEditingScheduleId(null);
       setIsFormOpen(false);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Jadwal gagal disimpan.");
@@ -169,10 +204,7 @@ export function ScheduleManagement() {
         </div>
         <button
           type="button"
-          onClick={() => {
-            setError("");
-            setIsFormOpen(true);
-          }}
+          onClick={openCreateForm}
           className="inline-flex items-center gap-2 rounded-xl bg-[#2f8d51] px-5 py-3 font-semibold text-white shadow-[0_10px_20px_rgba(47,141,81,0.22)]"
         >
           <Plus size={18} />
@@ -196,7 +228,7 @@ export function ScheduleManagement() {
           >
             <div className="flex items-center justify-between gap-4">
               <h2 id="schedule-form-title" className="text-2xl font-bold text-[#1b1b1b]">
-                Tambah Jadwal
+                {editingScheduleId ? "Ubah Jadwal" : "Tambah Jadwal"}
               </h2>
               <button
                 type="button"
@@ -215,7 +247,7 @@ export function ScheduleManagement() {
                 Tambahkan kelas, mata pelajaran, dan akun guru aktif terlebih dahulu sebelum membuat jadwal.
               </p>
             ) : (
-              <form onSubmit={createSchedule} className="mt-5 grid gap-4 sm:grid-cols-2">
+              <form onSubmit={saveSchedule} className="mt-5 grid gap-4 sm:grid-cols-2">
                 <label className="grid gap-1.5 text-sm font-medium text-[#333]">
                   Hari
                   <select
@@ -305,7 +337,7 @@ export function ScheduleManagement() {
                     disabled={isSaving}
                     className="rounded-xl bg-[#2f8d51] px-5 py-2.5 font-semibold text-white disabled:opacity-60"
                   >
-                    {isSaving ? "Menyimpan..." : "Simpan Jadwal"}
+                    {isSaving ? "Menyimpan..." : editingScheduleId ? "Simpan Perubahan" : "Simpan Jadwal"}
                   </button>
                 </div>
               </form>
@@ -371,14 +403,24 @@ export function ScheduleManagement() {
                     <td className="px-4 py-4 text-[#4d4d4d]">{schedule.subject}</td>
                     <td className="px-4 py-4 text-[#4d4d4d]">{schedule.teacher}</td>
                     <td className="px-4 py-4">
-                      <button
-                        type="button"
-                        onClick={() => void deleteSchedule(schedule)}
-                        aria-label={`Hapus jadwal ${schedule.subject}`}
-                        className="rounded-lg border border-red-200 p-2 text-red-700 hover:bg-red-50"
-                      >
-                        <Trash2 size={16} />
-                      </button>
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => openEditForm(schedule)}
+                          aria-label={`Ubah jadwal ${schedule.subject}`}
+                          className="rounded-lg border border-[#d7ddd8] p-2 text-[#2f8d51] hover:bg-[#f0f4f1]"
+                        >
+                          <Pencil size={16} />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => void deleteSchedule(schedule)}
+                          aria-label={`Hapus jadwal ${schedule.subject}`}
+                          className="rounded-lg border border-red-200 p-2 text-red-700 hover:bg-red-50"
+                        >
+                          <Trash2 size={16} />
+                        </button>
+                      </div>
                     </td>
                   </tr>
                 ))

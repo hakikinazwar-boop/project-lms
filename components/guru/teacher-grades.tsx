@@ -8,14 +8,24 @@ import {
   CalendarDays,
   CheckCircle2,
   ClipboardCheck,
+  ClipboardList,
+  FileSpreadsheet,
   LayoutDashboard,
   Search,
   Users,
   X,
 } from "lucide-react";
 import { SignOutButton } from "@/components/sign-out-button";
+import type { GradeComponent } from "@/models";
 
-type StudentGrade = { id: string; name: string; score: number };
+type StudentGrade = { id: string; name: string; score: number; feedback: string };
+type StudentSubmission = {
+  id: string;
+  name: string;
+  githubUrl: string;
+  note: string;
+  attachments: { fileId: string; filename: string }[];
+};
 type TaskGrade = {
   id: string;
   title: string;
@@ -29,7 +39,7 @@ type TaskGrade = {
   target: number;
   graded: number;
   average: number | null;
-  pendingStudents: { id: string; name: string }[];
+  pendingStudents: StudentSubmission[];
   gradedStudents: StudentGrade[];
 };
 
@@ -44,7 +54,9 @@ const navigation = [
   { href: "/guru", label: "Dashboard", icon: LayoutDashboard },
   { href: "/guru/kelolakelas", label: "Kelas Mengajar", icon: Users },
   { href: "/guru/materitugas", label: "Materi & Tugas", icon: BookOpen },
+  { href: "/guru/asesmen", label: "Kuis & Ujian", icon: ClipboardList },
   { href: "/guru/penilaian", label: "Penilaian", icon: ClipboardCheck },
+  { href: "/guru/rekap-nilai", label: "Rekap Nilai", icon: FileSpreadsheet },
   { href: "/guru/jadwal", label: "Jadwal Mengajar", icon: CalendarDays },
 ];
 
@@ -56,6 +68,8 @@ export function TeacherGrades({ data }: { data: TeacherGradesData }) {
   const [search, setSearch] = useState("");
   const [selectedTask, setSelectedTask] = useState<TaskGrade | null>(null);
   const [scores, setScores] = useState<Record<string, string>>({});
+  const [feedbacks, setFeedbacks] = useState<Record<string, string>>({});
+  const [component, setComponent] = useState<GradeComponent>("Tugas & Jobsheet");
   const [notice, setNotice] = useState("");
   const [saving, setSaving] = useState(false);
 
@@ -73,6 +87,8 @@ export function TeacherGrades({ data }: { data: TeacherGradesData }) {
     setScores(
       Object.fromEntries(task.pendingStudents.map((student) => [student.id, ""]))
     );
+    setFeedbacks(Object.fromEntries(task.pendingStudents.map((student) => [student.id, ""])));
+    setComponent("Tugas & Jobsheet");
   }
 
   async function saveScores() {
@@ -94,7 +110,13 @@ export function TeacherGrades({ data }: { data: TeacherGradesData }) {
         const response = await fetch("/api/Guru/nilai", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ taskId: selectedTask.id, studentId, score: Number(score) }),
+          body: JSON.stringify({
+            taskId: selectedTask.id,
+            studentId,
+            score: Number(score),
+            component,
+            feedback: feedbacks[studentId] ?? "",
+          }),
         });
         const result = await response.json() as { message?: string };
         if (!response.ok) {
@@ -229,17 +251,66 @@ export function TeacherGrades({ data }: { data: TeacherGradesData }) {
             </div>
             {selectedTask.pendingStudents.length ? (
               <div className="mt-6 space-y-3">
+                <label className="block text-xs font-medium text-[#625d6b]">
+                  Komponen penilaian
+                  <select
+                    value={component}
+                    onChange={(event) => setComponent(event.target.value as GradeComponent)}
+                    className="mt-2 h-10 w-full rounded-lg border border-[#ded8e8] bg-white px-3 text-sm"
+                  >
+                    <option value="Tugas & Jobsheet">Tugas &amp; Jobsheet (25%)</option>
+                    <option value="Kuis & Responsif">Kuis &amp; Responsif (15%)</option>
+                    <option value="Praktik Lab">Praktik Lab (35%)</option>
+                    <option value="Sumatif PTS">Sumatif PTS (25%)</option>
+                  </select>
+                </label>
                 {selectedTask.pendingStudents.map((student) => (
-                  <label key={student.id} className="flex items-center justify-between gap-4 rounded-xl border border-[#ece8f3] px-4 py-3 text-sm">
-                    <span className="font-medium">{student.name}</span>
-                    <input type="number" min={0} max={100} value={scores[student.id] ?? ""} onChange={(event) => setScores((current) => ({ ...current, [student.id]: event.target.value }))} placeholder="0-100" className="h-10 w-24 rounded-lg border border-[#ded8e8] px-3 text-right" />
-                  </label>
+                  <div key={student.id} className="rounded-xl border border-[#ece8f3] px-4 py-3">
+                    <div className="flex items-center justify-between gap-4 text-sm">
+                      <span className="font-medium">{student.name}</span>
+                      <label className="flex items-center gap-2 text-xs text-[#77727f]">
+                        Nilai
+                        <input type="number" min={0} max={100} value={scores[student.id] ?? ""} onChange={(event) => setScores((current) => ({ ...current, [student.id]: event.target.value }))} placeholder="0-100" className="h-10 w-24 rounded-lg border border-[#ded8e8] px-3 text-right text-sm text-[#292733]" />
+                      </label>
+                    </div>
+                    {student.githubUrl || student.attachments.length || student.note ? (
+                      <div className="mt-3 space-y-2 border-t border-[#f0edf5] pt-3 text-xs">
+                        {student.githubUrl ? (
+                          <a href={student.githubUrl} target="_blank" rel="noreferrer" className="block font-medium text-[#493381] hover:underline">
+                            Repository: {student.githubUrl}
+                          </a>
+                        ) : null}
+                        {student.attachments.map((file) => (
+                          <a key={file.fileId} href={`/api/Siswa/tugas/${selectedTask.id}/files/${file.fileId}`} className="block font-medium text-[#493381] hover:underline">
+                            Lampiran: {file.filename}
+                          </a>
+                        ))}
+                        {student.note ? <p className="whitespace-pre-wrap text-[#625d6b]">{student.note}</p> : null}
+                      </div>
+                    ) : (
+                      <p className="mt-2 text-xs text-[#a36b14]">Belum ada lampiran atau tautan pada pengumpulan ini.</p>
+                    )}
+                    <label className="mt-3 block text-xs text-[#77727f]">
+                      Catatan untuk siswa
+                      <textarea
+                        value={feedbacks[student.id] ?? ""}
+                        onChange={(event) => setFeedbacks((current) => ({ ...current, [student.id]: event.target.value }))}
+                        maxLength={1000}
+                        rows={2}
+                        placeholder="Berikan masukan untuk hasil pekerjaan siswa..."
+                        className="mt-1 w-full resize-y rounded-lg border border-[#ded8e8] px-3 py-2 text-sm text-[#292733]"
+                      />
+                    </label>
+                  </div>
                 ))}
               </div>
             ) : (
               <div className="mt-6 space-y-2">
                 {selectedTask.gradedStudents.map((student) => (
-                  <div key={student.id} className="flex items-center justify-between rounded-xl border border-[#ece8f3] px-4 py-3 text-sm"><span>{student.name}</span><strong>{student.score}</strong></div>
+                  <div key={student.id} className="rounded-xl border border-[#ece8f3] px-4 py-3 text-sm">
+                    <div className="flex items-center justify-between gap-4"><span>{student.name}</span><strong>{student.score}</strong></div>
+                    {student.feedback ? <p className="mt-2 text-xs text-[#625d6b]">{student.feedback}</p> : null}
+                  </div>
                 ))}
                 {!selectedTask.gradedStudents.length ? <p className="rounded-xl bg-[#faf8ff] p-4 text-sm text-[#77727f]">Belum ada nilai.</p> : null}
               </div>

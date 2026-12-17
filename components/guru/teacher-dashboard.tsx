@@ -66,6 +66,7 @@ const navigation = [
   { href: "/guru", label: "Dashboard", icon: LayoutDashboard },
   { href: "/guru/kelolakelas", label: "Kelas Mengajar", icon: Users },
   { href: "/guru/materitugas", label: "Materi & Tugas", icon: BookOpen },
+  { href: "/guru/asesmen", label: "Kuis & Ujian", icon: ClipboardCheck },
   { href: "/guru/penilaian", label: "Penilaian", icon: ClipboardCheck },
   { href: "/guru/jadwal", label: "Jadwal Mengajar", icon: CalendarDays },
 ];

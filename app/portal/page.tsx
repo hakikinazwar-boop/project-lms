@@ -4,7 +4,6 @@ import { SignOutButton } from "@/components/sign-out-button";
 import { authOptions } from "@/lib/auth";
 
 const roleDescriptions = {
-  Siswa: "Portal siswa akan menampilkan jadwal, materi, dan nilai Anda.",
   Guru: "Portal guru akan menampilkan kelas, jadwal mengajar, dan penilaian.",
   Kepsek: "Portal kepala sekolah akan menampilkan ringkasan akademik dan laporan.",
   Kurikulum: "Portal kurikulum akan menampilkan pengaturan mapel dan jadwal.",
@@ -23,6 +22,12 @@ export default async function PortalPage() {
   }
   if (session.user.role === "Kurikulum") {
     redirect("/kurikulum");
+  }
+  if (session.user.role === "Kepsek") {
+    redirect("/kepsek");
+  }
+  if (session.user.role === "Siswa") {
+    redirect("/siswa");
   }
 
   return (
